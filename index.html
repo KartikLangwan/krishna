@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>GST Store Register</title>
-  <link rel="stylesheet" href="static/style.css">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- PyScript runs the Python files in py/ inside the browser -->
+  <script type="module" src="https://pyscript.net/releases/2025.11.1/core.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -24,9 +26,9 @@
   </header>
   <main class="wrap">
     <div id="flash"></div>
-    <div id="app"></div>
+    <div id="app"><div class="empty"><strong>Loading…</strong><p>Python browser me load ho raha hai. Pehli baar 10-20 second lag sakte hain.</p></div></div>
     <footer>Data is saved in this browser and synced to the <b>data</b> branch of the GitHub repo. <span id="sync-status"></span></footer>
   </main>
-  <script src="app.js"></script>
+  <script type="py" src="py/main.py" config="pyscript.toml"></script>
 </body>
 </html>

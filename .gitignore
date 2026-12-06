@@ -1,6 +1,4 @@
-.uv-cache/
 __pycache__/
+.edge-profile/
 *.db
-.test.db
-.jsdom/
-node_modules/
+.uv-cache/

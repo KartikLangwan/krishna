@@ -1,0 +1,15 @@
+# Python files the browser must download (source = destination, relative to this file).
+[files]
+"py/config.py" = "config.py"
+"py/util.py" = "util.py"
+"py/calc.py" = "calc.py"
+"py/dom.py" = "dom.py"
+"py/store.py" = "store.py"
+"py/pages/billing.py" = "pages/billing.py"
+"py/pages/bills.py" = "pages/bills.py"
+"py/pages/dashboard.py" = "pages/dashboard.py"
+"py/pages/guide.py" = "pages/guide.py"
+"py/pages/inventory.py" = "pages/inventory.py"
+"py/pages/invoice.py" = "pages/invoice.py"
+"py/pages/reports.py" = "pages/reports.py"
+"py/pages/settings.py" = "pages/settings.py"
