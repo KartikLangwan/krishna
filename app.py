@@ -20,6 +20,9 @@ app.secret_key = "local-register-key"
 GST_RATES = [0, 5, 18, 40]
 PAYMENT_MODES = ["Cash", "UPI", "Card", "Credit"]
 # 15-char GSTIN: 2 digit state, 10 char PAN, entity no., Z, check char.
+TAXABLE = "(i.qty*i.rate - i.discount)"
+GST = f"({TAXABLE} * i.gst_rate / 100)"
+PROFIT = f"({TAXABLE} - i.cost_price*i.qty)"
 GSTIN_RE = re.compile(r"^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
 # Outstanding amount per bill (total with GST minus paid), only bills still owing.
 DUE_SQL = """SELECT b.id, ROUND(SUM((i.qty*i.rate - i.discount) * (1 + i.gst_rate/100)) - b.amount_paid, 2) AS due
@@ -251,11 +254,11 @@ def bill_totals(items):
 
 
 def period_totals(conn, start, end):
-    return conn.execute("""
+    return conn.execute(f"""
         SELECT COUNT(DISTINCT b.id) AS bills,
-               COALESCE(SUM(i.qty*i.rate - i.discount), 0) AS sales,
-               COALESCE(SUM((i.qty*i.rate - i.discount) * i.gst_rate / 100), 0) AS gst,
-               COALESCE(SUM(i.qty*i.rate - i.discount - i.cost_price*i.qty), 0) AS profit
+               COALESCE(SUM({TAXABLE}), 0) AS sales,
+               COALESCE(SUM({GST}), 0) AS gst,
+               COALESCE(SUM({PROFIT}), 0) AS profit
         FROM bill_items i JOIN bills b ON b.id = i.bill_id
         WHERE b.bill_date BETWEEN ? AND ?""", (start, end)).fetchone()
 
@@ -292,11 +295,11 @@ def dashboard():
     with database() as conn:
         today_totals = period_totals(conn, today, today)
         month_totals = period_totals(conn, f"{month}-01", f"{month}-31")
-        recent = conn.execute("""
+        recent = conn.execute(f"""
             SELECT b.id, b.bill_no, b.bill_date, b.customer, b.gst_no,
                    COUNT(i.id) AS items,
-                   COALESCE(SUM(i.qty*i.rate - i.discount), 0) AS subtotal,
-                   COALESCE(SUM((i.qty*i.rate - i.discount) * i.gst_rate / 100), 0) AS gst
+                   COALESCE(SUM({TAXABLE}), 0) AS subtotal,
+                   COALESCE(SUM({GST}), 0) AS gst
             FROM bills b LEFT JOIN bill_items i ON i.bill_id = b.id
             GROUP BY b.id ORDER BY b.id DESC LIMIT 8""").fetchall()
         low_stock = conn.execute(
@@ -309,12 +312,12 @@ def dashboard():
 @app.get("/bills")
 def bills():
     query = request.args.get("q", "").strip()
-    sql = """
+    sql = f"""
         SELECT b.id, b.bill_no, b.bill_date, b.customer, b.gst_no, b.payment_mode, b.amount_paid,
                COUNT(i.id) AS items,
-               COALESCE(SUM(i.qty*i.rate - i.discount), 0) AS subtotal,
-               COALESCE(SUM((i.qty*i.rate - i.discount) * i.gst_rate / 100), 0) AS gst,
-               COALESCE(SUM(i.qty*i.rate - i.discount - i.cost_price*i.qty), 0) AS profit
+               COALESCE(SUM({TAXABLE}), 0) AS subtotal,
+               COALESCE(SUM({GST}), 0) AS gst,
+               COALESCE(SUM({PROFIT}), 0) AS profit
         FROM bills b LEFT JOIN bill_items i ON i.bill_id = b.id"""
     params = ()
     if query:
@@ -577,31 +580,31 @@ def reports():
     start, end = f"{month}-01", f"{month}-31"
     with database() as conn:
         totals = period_totals(conn, start, end)
-        daily = conn.execute("""
+        daily = conn.execute(f"""
             SELECT b.bill_date, COUNT(DISTINCT b.id) AS bills,
-                   COALESCE(SUM(i.qty*i.rate - i.discount), 0) AS sales,
-                   COALESCE(SUM((i.qty*i.rate - i.discount) * i.gst_rate / 100), 0) AS gst,
-                   COALESCE(SUM(i.qty*i.rate - i.discount - i.cost_price*i.qty), 0) AS profit
+                   COALESCE(SUM({TAXABLE}), 0) AS sales,
+                   COALESCE(SUM({GST}), 0) AS gst,
+                   COALESCE(SUM({PROFIT}), 0) AS profit
             FROM bills b JOIN bill_items i ON i.bill_id = b.id
             WHERE b.bill_date BETWEEN ? AND ?
             GROUP BY b.bill_date ORDER BY b.bill_date DESC""", (start, end)).fetchall()
-        slabs = conn.execute("""
+        slabs = conn.execute(f"""
             SELECT i.gst_rate,
-                   COALESCE(SUM(i.qty*i.rate - i.discount), 0) AS taxable,
-                   COALESCE(SUM((i.qty*i.rate - i.discount) * i.gst_rate / 100), 0) AS gst
+                   COALESCE(SUM({TAXABLE}), 0) AS taxable,
+                   COALESCE(SUM({GST}), 0) AS gst
             FROM bill_items i JOIN bills b ON b.id = i.bill_id
             WHERE b.bill_date BETWEEN ? AND ?
             GROUP BY i.gst_rate ORDER BY i.gst_rate""", (start, end)).fetchall()
-        top = conn.execute("""
-            SELECT i.name, SUM(i.qty) AS qty, SUM(i.qty*i.rate - i.discount) AS sales,
-                   SUM(i.qty*i.rate - i.discount - i.cost_price*i.qty) AS profit
+        top = conn.execute(f"""
+            SELECT i.name, SUM(i.qty) AS qty, SUM({TAXABLE}) AS sales,
+                   SUM({PROFIT}) AS profit
             FROM bill_items i JOIN bills b ON b.id = i.bill_id
             WHERE b.bill_date BETWEEN ? AND ?
             GROUP BY i.name ORDER BY sales DESC LIMIT 10""", (start, end)).fetchall()
-        payments = conn.execute("""
+        payments = conn.execute(f"""
             SELECT b.payment_mode, COUNT(DISTINCT b.id) AS bills,
-                   COALESCE(SUM(i.qty*i.rate - i.discount), 0) AS sales,
-                   COALESCE(SUM((i.qty*i.rate - i.discount) * i.gst_rate / 100), 0) AS gst
+                   COALESCE(SUM({TAXABLE}), 0) AS sales,
+                   COALESCE(SUM({GST}), 0) AS gst
             FROM bills b JOIN bill_items i ON i.bill_id = b.id
             WHERE b.bill_date BETWEEN ? AND ?
             GROUP BY b.payment_mode ORDER BY sales DESC""", (start, end)).fetchall()
