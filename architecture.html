@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works · GST Store Register</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:14px 0}
+.flow div{flex:1 1 150px;background:#f6f9f6;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
+.flow b{display:block;margin-bottom:4px}
+.flow .arrow{flex:0 0 auto;background:none;border:0;align-self:center;font-size:20px;padding:0}
+pre{background:#f6f9f6;border-radius:8px;padding:12px;overflow:auto;font-size:12px}
+</style></head><body>
+<header class="topbar"><div class="wrap brand"><span class="mark">GR</span>
+<div class="brand-text"><strong>GST Store Register</strong><small>How it works</small></div>
+<nav class="nav"><a href="./">← Back to app</a></nav></div></header>
+<main class="wrap">
+<section class="intro"><p class="eyebrow">ARCHITECTURE</p><h1>App kaise bana hai</h1>
+<p class="sub">Koi server nahi. Python code browser ke andar chalta hai (PyScript), page HTML + CSS ka hai. Neeche har file ke saath <b>Code</b> (GitHub) aur <b>VS Code</b> (browser me VS Code) ka link hai.</p></section>
+
+<section class="panel"><h2>1. Ek click ka safar</h2>
+<div class="flow">
+<div><b>1. URL</b>#/bills?due=1</div><div class="arrow">→</div>
+<div><b>2. main.py</b>sahi page chunta hai</div><div class="arrow">→</div>
+<div><b>3. pages/bills.py</b>render() HTML banata hai</div><div class="arrow">→</div>
+<div><b>4. Screen</b>HTML <code>#app</code> me dikhta hai</div></div>
+<div class="flow">
+<div><b>5. Click / typing</b>user button dabata hai</div><div class="arrow">→</div>
+<div><b>6. main.dispatch()</b>ACTIONS me function dhoondta hai</div><div class="arrow">→</div>
+<div><b>7. Page function</b>store.db badalta hai</div><div class="arrow">→</div>
+<div><b>8. store.save()</b>browser + GitHub me save</div></div></section>
+
+<section class="panel"><h2>2. Saari files</h2>
+<div class="table-scroll"><table><thead><tr><th>File</th><th>Kaam</th><th>Kholo</th></tr></thead><tbody>
+<tr><td><b>Page ka dhancha</b><small><code>index.html</code></small></td><td>Header, menu aur khali <code>#app</code> box. PyScript yahin se Python start karta hai.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/index.html" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/index.html" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Download list</b><small><code>pyscript.toml</code></small></td><td>Browser ko batata hai kaun si Python files download karni hain. Nayi file banao to yahan likho.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/pyscript.toml" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/pyscript.toml" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Design</b><small><code>css/style.css</code></small></td><td>Saare colors, cards, tables aur print style.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/css/style.css" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/css/style.css" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Dimaag (start + routing)</b><small><code>py/main.py</code></small></td><td>URL dekhta hai (#/bills), sahi page chalata hai, aur har click/typing sahi function tak bhejta hai.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/main.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/main.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Fixed values</b><small><code>py/config.py</code></small></td><td>GST slabs 0/5/18/40, payment modes, GST hints (naam→rate), sample products.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/config.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/config.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Saari maths</b><small><code>py/calc.py</code></small></td><td>Taxable, GST, total, profit, due. Sab formulas sirf yahin.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/calc.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/calc.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Chhote helpers</b><small><code>py/util.py</code></small></td><td>Paisa format (12,34,567.50), HTML safe banana, table banana.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/util.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/util.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Data + GitHub sync</b><small><code>py/store.py</code></small></td><td>Data browser me save karta hai aur token ho to GitHub ki data branch me bhejta hai.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/store.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/store.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Browser se baat</b><small><code>py/dom.py</code></small></td><td>Akeli file jo browser chhoti hai: elements, alert, download, internet call.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/dom.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/dom.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Dashboard</b><small><code>py/pages/dashboard.py</code></small></td><td>Aaj/mahine ki sales, recent bills, low stock, pending udhaar.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/pages/dashboard.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/pages/dashboard.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>New bill</b><small><code>py/pages/billing.py</code></small></td><td>Cart, live GST breakup, payment mode, bill save.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/pages/billing.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/pages/billing.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Invoice</b><small><code>py/pages/invoice.py</code></small></td><td>Print wala bill, udhaar payment lena, bill delete.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/pages/invoice.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/pages/invoice.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Bills list</b><small><code>py/pages/bills.py</code></small></td><td>Search aur Due only filter.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/pages/bills.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/pages/bills.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Inventory</b><small><code>py/pages/inventory.py</code></small></td><td>Products add/edit/delete, stock in, GST auto-hint.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/pages/inventory.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/pages/inventory.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Reports</b><small><code>py/pages/reports.py</code></small></td><td>Mahine ki report, GST slab, top products, CSV.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/pages/reports.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/pages/reports.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Settings</b><small><code>py/pages/settings.py</code></small></td><td>Store details, GitHub sync token, backup/restore.</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/pages/settings.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/pages/settings.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Guide</b><small><code>py/pages/guide.py</code></small></td><td>App kaise use karni hai (text).</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/pages/guide.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/py/pages/guide.py" target="_blank">VS Code</a></td></tr>
+<tr><td><b>Test</b><small><code>tests/test_register.py</code></small></td><td>Bina browser ke chalta hai: python tests/test_register.py</td>
+<td class="row-actions"><a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/tests/test_register.py" target="_blank">Code</a>
+<a class="link" href="https://github.dev/KartikLangwan/krishna/blob/main/tests/test_register.py" target="_blank">VS Code</a></td></tr>
+</tbody></table></div>
+<div class="actions" style="margin-top:12px"><a class="button" href="https://github.dev/KartikLangwan/krishna" target="_blank">Poora repo VS Code (browser) me kholo</a>
+<a class="button secondary" href="https://github.com/KartikLangwan/krishna" target="_blank">GitHub repo</a></div>
+<p class="hint">Tip: GitHub page par keyboard se <code>.</code> (dot) dabao to bhi VS Code khul jata hai.</p></section>
+
+<div class="grid2">
+<section class="panel"><h2>3. Data kahan rehta hai</h2>
+<p>Ek hi dict <code>store.db</code>:</p>
+<pre>settings   store name, GSTIN, ...
+products   name, unit, cost, sell, gst, stock
+bills      bill_no, date, customer, payment,
+           items[ qty, rate, discount, gst ]
+purchases  stock-in entries</pre>
+<p>Browser ke <b>localStorage</b> me save hota hai. Token ho to GitHub repo ki <b>data</b> branch me <code>db.json</code> me bhi.</p></section>
+<section class="panel"><h2>4. GST formulas</h2>
+<pre>Taxable = Qty x Rate - Discount
+GST     = Taxable x GST% / 100
+CGST    = SGST = GST / 2
+Total   = Taxable + GST
+Profit  = Taxable - Cost x Qty
+Due     = Total - Amount paid</pre>
+<p>Sab <a class="link" href="https://github.com/KartikLangwan/krishna/blob/main/py/calc.py" target="_blank">py/calc.py</a> me hain. GST slabs: 0 / 5 / 18 / 40%.</p></section></div>
+
+<section class="panel"><h2>5. Naya page kaise jodein</h2><ol>
+<li><code>py/pages/naam.py</code> banao: <code>render(q, arg)</code> HTML string return kare, aur <code>ACTIONS = {}</code>.</li>
+<li><code>py/main.py</code> ke <code>PAGES</code> me add karo.</li>
+<li><code>pyscript.toml</code> me file likho.</li>
+<li><code>index.html</code> me menu link <code>#/naam</code> daalo.</li></ol>
+<p class="hint">Button ko function se jodne ke liye: <code>id="add-item"</code> + <code>ACTIONS = {"click:add-item": add_item}</code>.</p></section>
+</main></body></html>

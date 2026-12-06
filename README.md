@@ -19,7 +19,7 @@ python -m http.server 8000
 then open http://localhost:8000 (needs internet once to load PyScript).
 
 ## Files
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Tests: `python tests/test_register.py`.
+Visual explanation with code links: [architecture.html](https://kartiklangwan.github.io/krishna/architecture.html). Text version: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Tests: `python tests/test_register.py`.
 
 ## GitHub sync
 Settings -> GitHub sync -> paste a fine-grained token (this repo only, Contents: read & write). The repo is public, so synced data is public too.
