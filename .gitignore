@@ -2,3 +2,5 @@
 __pycache__/
 *.db
 .test.db
+.jsdom/
+node_modules/
