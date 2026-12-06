@@ -83,6 +83,7 @@ def save_product(event, node):
             "gst_rate": num(dom.val("p-rate")), "stock": num(dom.val("p-stock")), "low_stock": num(dom.val("p-low"))}
     if not name or min(data["cost_price"], data["sell_price"], data["low_stock"]) < 0 or data["gst_rate"] not in config.GST_RATES:
         return dom.flash("Product details check karein. Negative price nahi, aur GST sirf 0/5/18/40% ho sakta hai.", "error")
+    data["gst_rate"] = int(data["gst_rate"])
     if any(p["name"].lower() == name.lower() and str(p["id"]) != product_id for p in db["products"]):
         return dom.flash("Is naam ka product pehle se hai. Edit karke update karein.", "error")
     if product_id:
