@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ store.store_name }}{% endblock %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">STORE OVERVIEW</p>
+  <h1>Your daily numbers, made simple.</h1>
+  <p class="sub">Today is {{ today }}. Bills, GST and profit update as soon as you save a sale.</p>
+</section>
+
+<section class="stats four">
+  <div class="stat">
+    <span>Today's sales</span>
+    <strong>₹ {{ today_totals.sales|money }}</strong>
+    <small>{{ today_totals.bills }} bill(s) · GST ₹ {{ today_totals.gst|money }}</small>
+  </div>
+  <div class="stat">
+    <span>Today's gross profit</span>
+    <strong class="{{ 'good' if today_totals.profit >= 0 else 'bad' }}">₹ {{ today_totals.profit|money }}</strong>
+    <small>Sales minus cost price</small>
+  </div>
+  <div class="stat">
+    <span>This month's sales</span>
+    <strong>₹ {{ month_totals.sales|money }}</strong>
+    <small>{{ month_totals.bills }} bill(s) this month</small>
+  </div>
+  <div class="stat">
+    <span>GST this month</span>
+    <strong>₹ {{ month_totals.gst|money }}</strong>
+    <small>Collected on all bills</small>
+  </div>
+</section>
+
+<div class="actions">
+  <a class="button" href="{{ url_for('billing') }}">+ Create a new bill</a>
+  <a class="button secondary" href="{{ url_for('inventory') }}">Add stock</a>
+</div>
+
+{% if dues.n %}
+<div class="notice error">Pending udhaar: ₹{{ dues.amount|money }} across {{ dues.n }} bill(s). <a class="link" href="{{ url_for('bills', due=1) }}">View due bills →</a></div>
+{% endif %}
+
+<div class="grid2">
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>Recent bills</h2><p>Last 8 bills. Open any bill to print it.</p></div>
+      <a class="link" href="{{ url_for('bills') }}">All bills →</a>
+    </div>
+    {% if recent %}
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Date / bill</th><th>Customer</th><th>Items</th><th>Total</th><th></th></tr></thead>
+        <tbody>
+        {% for bill in recent %}
+          <tr>
+            <td><b>{{ bill.bill_date }}</b><small>#{{ bill.bill_no }}</small></td>
+            <td>{{ bill.customer }}{% if bill.gst_no %}<small>{{ bill.gst_no }}</small>{% endif %}</td>
+            <td>{{ bill.items }}</td>
+            <td>₹ {{ (bill.subtotal + bill.gst)|money }}</td>
+            <td><a class="link" href="{{ url_for('invoice', bill_id=bill.id) }}">View</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <div class="empty-icon">₹</div>
+      <strong>No bills yet</strong>
+      <p>Create your first bill and it will appear here.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>Low stock</h2><p>Items at or below their low-stock limit.</p></div>
+      <a class="link" href="{{ url_for('inventory') }}">Inventory →</a>
+    </div>
+    {% if low_stock %}
+      <ul class="stock-list">
+        {% for product in low_stock %}
+        <li>
+          <div><b>{{ product.name }}</b><small>{{ product.unit }} · limit {{ product.low_stock|money }}</small></div>
+          <span class="pill {{ 'bad' if product.stock <= 0 else '' }}">{{ product.stock|money }} left</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="hint">Stock add karne ke liye Inventory me "Stock in" form use karein.</p>
+    {% else %}
+      <div class="empty"><strong>Stock looks fine</strong><p>No product is below its low-stock limit.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

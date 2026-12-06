@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}GST Store Register{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap brand">
+      <span class="mark">GR</span>
+      <div class="brand-text">
+        <strong>{{ store.store_name or 'GST Store Register' }}</strong>
+        <small>Billing, stock and GST</small>
+      </div>
+      <nav class="nav">
+        <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">Dashboard</a>
+        <a href="{{ url_for('bills') }}" class="{{ 'active' if request.endpoint in ['bills', 'invoice'] }}">Bills</a>
+        <a href="{{ url_for('billing') }}" class="{{ 'active' if request.endpoint == 'billing' }}">New bill</a>
+        <a href="{{ url_for('inventory') }}" class="{{ 'active' if request.endpoint == 'inventory' }}">Inventory</a>
+        <a href="{{ url_for('reports') }}" class="{{ 'active' if request.endpoint == 'reports' }}">Reports</a>
+        <a href="{{ url_for('guide') }}" class="{{ 'active' if request.endpoint == 'guide' }}">Guide</a>
+        <a href="{{ url_for('architecture') }}" class="{{ 'active' if request.endpoint == 'architecture' }}">How it works</a>
+        <a href="{{ url_for('settings') }}" class="{{ 'active' if request.endpoint == 'settings' }}">Settings</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for kind, msg in messages %}
+        <div class="notice {{ kind }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    <footer>Local store register · Data stays in register.db inside this folder.</footer>
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

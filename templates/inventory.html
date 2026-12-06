@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Inventory · {{ store.store_name }}{% endblock %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">INVENTORY</p>
+  <h1>Products and stock</h1>
+  <p class="sub">Add products, set prices and GST, and record stock coming into the store.</p>
+</section>
+
+<section class="stats three">
+  <div class="stat"><span>Products</span><strong>{{ products|length }}</strong><small>Total product list</small></div>
+  <div class="stat"><span>Stock value (at cost)</span><strong>₹ {{ stock_value|money }}</strong><small>Current stock × cost price</small></div>
+  <div class="stat"><span>Low / out of stock</span><strong>{{ products|selectattr('stock', 'le', 0)|list|length }}</strong><small>Stock 0 or below</small></div>
+</section>
+
+<div class="grid2">
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2 id="product-form-title">Add a product</h2><p>Save a new item, or edit an existing one from the list below.</p></div>
+    </div>
+    <form method="post" action="{{ url_for('save_product') }}" class="form-grid compact" id="product-form">
+      <input type="hidden" name="id" id="product-id">
+      <label class="wide">Product name<input name="name" id="product-name" placeholder="e.g. Sugar" required></label>
+      <label>Unit<input name="unit" id="product-unit" value="kg" placeholder="kg / pc / litre"></label>
+      <label>HSN code<input name="hsn" id="product-hsn" placeholder="e.g. 1006"><small class="hint" id="hsn-hint">Naam ya HSN likhte hi GST rate suggest hoga (Indian rules).</small></label>
+      <label>Cost price ₹<input name="cost_price" id="product-cost" type="number" min="0" step="0.01" value="0"></label>
+      <label>Selling price ₹<input name="sell_price" id="product-sell" type="number" min="0" step="0.01" value="0"></label>
+      <label>GST rate<select name="gst_rate" id="product-rate">
+        {% for rate in rates %}<option value="{{ rate }}">{{ rate }}%</option>{% endfor %}
+      </select></label>
+      <label>Stock now<input name="stock" id="product-stock" type="number" step="0.01" value="0"></label>
+      <label>Low stock alert<input name="low_stock" id="product-low" type="number" min="0" step="0.01" value="5"></label>
+      <div class="wide form-action">
+        <button class="button">Save product</button>
+        <button type="button" class="button secondary" id="product-reset">New product</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>Stock in</h2><p>Purchases add stock and update the cost price.</p></div>
+    </div>
+    <form method="post" action="{{ url_for('save_purchase') }}" class="form-grid compact">
+      <label class="wide">Product<select name="product_id" id="purchase-product" required>
+        <option value="">Select product…</option>
+        {% for product in products %}
+        <option value="{{ product.id }}" data-cost="{{ product.cost_price }}">{{ product.name }} ({{ product.stock|money }} {{ product.unit }} left)</option>
+        {% endfor %}
+      </select></label>
+      <label>Quantity<input name="qty" type="number" min="0.01" step="0.01" value="1" required></label>
+      <label>Cost / unit ₹<input name="cost_price" id="purchase-cost" type="number" min="0" step="0.01" value="0" required></label>
+      <label>Supplier<input name="supplier" placeholder="optional"></label>
+      <label>Date<input name="purchase_date" type="date" value="{{ today }}" required></label>
+      <div class="wide form-action"><button class="button">Add stock</button></div>
+    </form>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><div><h2>Product list</h2><p>Edit a product to change its price, GST rate or stock.</p></div></div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Product</th><th>Cost</th><th>Sell</th><th>GST</th><th>Stock</th><th>Low at</th><th></th></tr></thead>
+      <tbody>
+      {% for product in products %}
+        <tr>
+          <td><b>{{ product.name }}</b><small>{{ product.unit }}{% if product.hsn %} · HSN {{ product.hsn }}{% endif %}</small></td>
+          <td>₹{{ product.cost_price|money }}</td>
+          <td>₹{{ product.sell_price|money }}</td>
+          <td>{{ product.gst_rate }}%</td>
+          <td class="{{ 'bad' if product.stock <= product.low_stock else '' }}">{{ product.stock|money }} {{ product.unit }}</td>
+          <td>{{ product.low_stock|money }}</td>
+          <td class="row-actions">
+            <button type="button" class="link edit-product"
+                    data-id="{{ product.id }}" data-name="{{ product.name }}" data-unit="{{ product.unit }}"
+                    data-hsn="{{ product.hsn }}" data-cost="{{ product.cost_price }}"
+                    data-sell="{{ product.sell_price }}" data-rate="{{ product.gst_rate }}"
+                    data-stock="{{ product.stock }}" data-low="{{ product.low_stock }}">Edit</button>
+            <form method="post" action="{{ url_for('delete_product', product_id=product.id) }}"
+                  onsubmit="return confirm('Product delete karein?')">
+              <button class="delete">×</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><div><h2>Recent purchases</h2><p>Last 15 stock entries.</p></div></div>
+  {% if purchases %}
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Cost / unit</th><th>Supplier</th></tr></thead>
+      <tbody>
+      {% for purchase in purchases %}
+        <tr>
+          <td>{{ purchase.purchase_date }}</td>
+          <td>{{ purchase.product_name or 'Deleted product' }}</td>
+          <td>{{ purchase.qty|money }} {{ purchase.unit or '' }}</td>
+          <td>₹{{ purchase.cost_price|money }}</td>
+          <td>{{ purchase.supplier or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><strong>No purchases yet</strong><p>Use the Stock in form to add your first stock.</p></div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const formTitle = document.getElementById('product-form-title');
+  const resetButton = document.getElementById('product-reset');
+  const purchaseProduct = document.getElementById('purchase-product');
+  const nameInput = document.getElementById('product-name');
+  const hsnInput = document.getElementById('product-hsn');
+  const rateSelect = document.getElementById('product-rate');
+  const hsnHint = document.getElementById('hsn-hint');
+  // Indian GST rules, 22 Sep 2025 se. Naam pehle, phir HSN se match.
+  const gstRules = {{ gst_rules|tojson }};
+
+  function suggestGst() {
+    const name = nameInput.value.toLowerCase();
+    const hsn = hsnInput.value.trim();
+    let rule = gstRules.find(function (r) { return r.names.some(function (n) { return name.includes(n); }); });
+    if (!rule) rule = gstRules.find(function (r) { return r.hsn && hsn.startsWith(r.hsn); });
+    if (rule) {
+      rateSelect.value = String(rule.rate);
+      hsnHint.textContent = rule.note + ' · ' + rule.rate + '% GST auto-set.';
+    } else {
+      hsnHint.textContent = 'Koi rule nahi mila. Rate khud check karein (22 Sep 2025 slabs).';
+    }
+  }
+
+  nameInput.addEventListener('input', suggestGst);
+  hsnInput.addEventListener('input', suggestGst);
+
+  document.querySelectorAll('.edit-product').forEach(function (button) {
+    button.addEventListener('click', function () {
+      document.getElementById('product-id').value = button.dataset.id;
+      document.getElementById('product-name').value = button.dataset.name;
+      document.getElementById('product-unit').value = button.dataset.unit;
+      document.getElementById('product-hsn').value = button.dataset.hsn;
+      document.getElementById('product-cost').value = button.dataset.cost;
+      document.getElementById('product-sell').value = button.dataset.sell;
+      document.getElementById('product-rate').value = button.dataset.rate;
+      document.getElementById('product-stock').value = button.dataset.stock;
+      document.getElementById('product-low').value = button.dataset.low;
+      formTitle.textContent = 'Edit product';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  resetButton.addEventListener('click', function () {
+    document.getElementById('product-form').reset();
+    document.getElementById('product-id').value = '';
+    document.getElementById('product-rate').value = '0';
+    formTitle.textContent = 'Add a product';
+  });
+
+  purchaseProduct.addEventListener('change', function () {
+    const option = this.selectedOptions[0];
+    if (option && option.value) {
+      document.getElementById('purchase-cost').value = option.dataset.cost;
+    }
+  });
+</script>
+{% endblock %}

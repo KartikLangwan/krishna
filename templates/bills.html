@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}All bills · {{ store.store_name }}{% endblock %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">BILLS</p>
+  <h1>All bills</h1>
+  <p class="sub">Search by bill number, customer, GSTIN or product. Latest bills first.</p>
+</section>
+
+<section class="panel">
+  <div class="panel-head list-head">
+    <div><h2>{{ bills|length }} bill(s)</h2><p>Open any bill to view or print it.</p></div>
+    <form class="search">
+      <input name="q" value="{{ query }}" placeholder="Bill no, customer, product…">
+      <button class="button secondary">Search</button>
+      {% if only_due %}<input type="hidden" name="due" value="1">{% endif %}
+      {% if query or only_due %}<a class="clear" href="{{ url_for('bills') }}">Clear</a>{% endif %}
+      {% if not only_due %}<a class="clear" href="{{ url_for('bills', due=1) }}">Due only</a>{% endif %}
+    </form>
+  </div>
+
+  {% if bills %}
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Date / bill</th><th>Customer</th><th>Items</th><th>Payment</th><th>Sales</th><th>GST</th><th>Total</th><th>Due</th><th>Profit</th><th></th></tr></thead>
+      <tbody>
+      {% for bill in bills %}
+        <tr>
+          <td><b>{{ bill.bill_date }}</b><small>#{{ bill.bill_no }}</small></td>
+          <td>{{ bill.customer }}{% if bill.gst_no %}<small>{{ bill.gst_no }}</small>{% endif %}</td>
+          <td>{{ bill.items }}</td>
+          <td>{{ bill.payment_mode }}{% if bill.payment_mode == 'Credit' %}<small class="bad">Udhaar</small>{% endif %}</td>
+          <td>₹{{ bill.subtotal|money }}</td>
+          <td>₹{{ bill.gst|money }}</td>
+          <td><b>₹{{ (bill.subtotal + bill.gst)|money }}</b></td>
+          {% set due = bill.subtotal + bill.gst - bill.amount_paid %}
+          <td>{% if due > 0.009 %}<b class="bad">₹{{ due|money }}</b>{% else %}—{% endif %}</td>
+          <td class="{{ 'good' if bill.profit >= 0 else 'bad' }}">₹{{ bill.profit|money }}</td>
+          <td><a class="link" href="{{ url_for('invoice', bill_id=bill.id) }}">View</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">₹</div>
+    <strong>{% if query %}No matching bill{% else %}No bills yet{% endif %}</strong>
+    <p>{% if query %}Try another bill number, customer or product name.{% else %}Create your first bill to see it here.{% endif %}</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block title %}New bill · {{ store.store_name }}{% endblock %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">BILLING</p>
+  <h1>Create a bill</h1>
+  <p class="sub">Choose a product, set quantity and add it. GST, payment and totals calculate automatically.</p>
+</section>
+
+<form method="post" id="bill-form" class="panel">
+  <div class="form-grid">
+    <label>Bill date<input type="date" name="bill_date" value="{{ today }}" required></label>
+    <label>Bill number<input name="bill_no" value="{{ next_no }}" required></label>
+    <label>Customer<input name="customer" placeholder="Walk-in"></label>
+    <label>Customer GSTIN <span class="optional">optional</span><input name="gst_no" placeholder="27ABCDE1234F1Z5" pattern="[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z][1-9A-Za-z]Z[0-9A-Za-z]" maxlength="15" title="15 character GSTIN, jaise 27ABCDE1234F1Z5"></label>
+    <label class="wide">Notes <span class="optional">optional</span><input name="notes" placeholder="Short note"></label>
+  </div>
+
+  <div class="panel-sub">
+    <h2>Add items</h2>
+    <div class="add-row">
+      <label class="grow">Product
+        <select id="product">
+          <option value="">Select a product…</option>
+          {% for product in products %}
+          <option value="{{ product.id }}" data-name="{{ product.name }}" data-unit="{{ product.unit }}"
+                  data-price="{{ product.sell_price }}" data-cost="{{ product.cost_price }}"
+                  data-rate="{{ product.gst_rate }}" data-stock="{{ product.stock }}">
+            {{ product.name }} — ₹{{ product.sell_price|money }}/{{ product.unit }} · {{ product.gst_rate }}% GST
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Quantity<input id="qty" type="number" min="0.01" step="0.01" value="1"></label>
+      <label>Rate / unit ₹<input id="rate" type="number" min="0" step="0.01" value="0"></label>
+      <label>Discount ₹<input id="discount" type="number" min="0" step="0.01" value="0"></label>
+      <button type="button" class="button" id="add-item">Add item</button>
+    </div>
+    <p class="hint">Rate ko bill ke time badal sakte hain. Product ka GST rate aur cost price Inventory se aata hai.</p>
+  </div>
+
+  <div class="table-scroll">
+    <table class="cart">
+      <thead>
+        <tr><th>Item</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Subtotal</th><th>GST</th><th>Total</th><th></th></tr>
+      </thead>
+      <tbody id="cart-body"></tbody>
+    </table>
+  </div>
+  <div id="cart-empty" class="empty"><strong>Bill khali hai</strong><p>Upar se product choose karke "Add item" dabayein.</p></div>
+
+  <div class="checkout-grid">
+    <div class="pay-card">
+      <h3>GST breakup <span class="pill">auto</span></h3>
+      <table class="mini-table">
+        <thead><tr><th>GST</th><th>Taxable</th><th>CGST</th><th>SGST</th></tr></thead>
+        <tbody id="gst-breakup"><tr><td colspan="4">Add items to see the GST breakup.</td></tr></tbody>
+      </table>
+      <div class="calc">
+        <div><span>Subtotal</span><b id="subtotal">₹0.00</b></div>
+        <div><span>GST</span><b id="tax">₹0.00</b></div>
+        <div><span>Customer total</span><b id="grand">₹0.00</b></div>
+        <div><span>Estimated profit</span><b id="profit">₹0.00</b></div>
+      </div>
+    </div>
+
+    <div class="pay-card">
+      <h3>Payment</h3>
+      <label>Payment mode
+        <select name="payment_mode" id="payment-mode">
+          {% for mode in modes %}<option value="{{ mode }}">{{ mode }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Amount received ₹
+        <input name="amount_paid" id="amount-paid" type="number" min="0" step="0.01" value="0">
+      </label>
+      <div class="pay-line"><span>Change to return</span><b id="change">₹0.00</b></div>
+      <div class="pay-line"><span>Balance due</span><b id="due">₹0.00</b></div>
+      <p class="hint" id="pay-hint">Cash me customer se mile amount bharein. UPI/Card par total auto bharta hai.</p>
+      <input type="hidden" name="items" id="items" value="[]">
+      <button class="button big full">Save bill</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const cart = [];
+  const productSelect = document.getElementById('product');
+  const qtyInput = document.getElementById('qty');
+  const rateInput = document.getElementById('rate');
+  const discountInput = document.getElementById('discount');
+  const cartBody = document.getElementById('cart-body');
+  const itemsInput = document.getElementById('items');
+  const paymentMode = document.getElementById('payment-mode');
+  const amountPaid = document.getElementById('amount-paid');
+  let grandTotal = 0;
+  let paidEdited = false;
+
+  function esc(text) {
+    const d = document.createElement('div');
+    d.textContent = text;
+    return d.innerHTML;
+  }
+
+  function rupees(value) {
+    return '₹' + value.toFixed(2);
+  }
+
+  function addItem() {
+    const option = productSelect.selectedOptions[0];
+    if (!option || !option.value) {
+      alert('Pehle product select karein.');
+      return;
+    }
+    const qty = Number(qtyInput.value) || 0;
+    const rate = Number(rateInput.value) || 0;
+    const discount = Number(discountInput.value) || 0;
+    if (qty <= 0) {
+      alert('Quantity 0 se zyada honi chahiye.');
+      return;
+    }
+    if (discount > qty * rate) {
+      alert('Discount line total se zyada nahi ho sakta.');
+      return;
+    }
+    cart.push({
+      product_id: Number(option.value),
+      name: option.dataset.name,
+      unit: option.dataset.unit,
+      qty: qty,
+      rate: rate,
+      discount: discount,
+      gst_rate: Number(option.dataset.rate),
+      cost_price: Number(option.dataset.cost)
+    });
+    qtyInput.value = 1;
+    discountInput.value = 0;
+    productSelect.value = '';
+    render();
+  }
+
+  function updatePayment() {
+    const mode = paymentMode.value;
+    const hint = document.getElementById('pay-hint');
+    if (mode === 'Credit') {
+      amountPaid.value = '0';
+      amountPaid.readOnly = true;
+      hint.textContent = 'Credit bill: poora amount balance due me jayega.';
+    } else if (mode === 'UPI' || mode === 'Card') {
+      amountPaid.value = grandTotal.toFixed(2);
+      amountPaid.readOnly = true;
+      hint.textContent = mode + ' par poora total received maana jayega.';
+    } else {
+      amountPaid.readOnly = false;
+      if (!paidEdited) amountPaid.value = grandTotal.toFixed(2);
+      hint.textContent = 'Cash me customer se mile amount bharein. Change auto calculate hoga.';
+    }
+    const paid = Number(amountPaid.value) || 0;
+    const change = Math.max(0, paid - grandTotal);
+    const due = Math.max(0, grandTotal - paid);
+    document.getElementById('change').textContent = rupees(change);
+    document.getElementById('due').textContent = rupees(due);
+  }
+
+  function render() {
+    cartBody.innerHTML = '';
+    cart.forEach(function (item, index) {
+      const subtotal = Math.max(0, item.qty * item.rate - item.discount);
+      const gst = subtotal * item.gst_rate / 100;
+      const row = document.createElement('tr');
+      row.innerHTML =
+        '<td><b>' + esc(item.name) + '</b><small>' + item.gst_rate + '% GST · ' + esc(item.unit) + '</small></td>' +
+        '<td><input class="mini" type="number" min="0.01" step="0.01" value="' + item.qty + '" data-index="' + index + '" data-field="qty"></td>' +
+        '<td><input class="mini" type="number" min="0" step="0.01" value="' + item.rate + '" data-index="' + index + '" data-field="rate"></td>' +
+        '<td><input class="mini" type="number" min="0" step="0.01" value="' + item.discount + '" data-index="' + index + '" data-field="discount"></td>' +
+        '<td>' + rupees(subtotal) + '</td>' +
+        '<td>' + rupees(gst) + '</td>' +
+        '<td><b>' + rupees(subtotal + gst) + '</b></td>' +
+        '<td><button type="button" class="delete" data-remove="' + index + '">×</button></td>';
+      cartBody.appendChild(row);
+    });
+
+    let subtotal = 0;
+    let gst = 0;
+    let profit = 0;
+    const slabs = {};
+    cart.forEach(function (item) {
+      const line = Math.max(0, item.qty * item.rate - item.discount);
+      const lineGst = line * item.gst_rate / 100;
+      subtotal += line;
+      gst += lineGst;
+      profit += line - item.cost_price * item.qty;
+      if (!slabs[item.gst_rate]) slabs[item.gst_rate] = { taxable: 0, gst: 0 };
+      slabs[item.gst_rate].taxable += line;
+      slabs[item.gst_rate].gst += lineGst;
+    });
+    grandTotal = subtotal + gst;
+
+    document.getElementById('subtotal').textContent = rupees(subtotal);
+    document.getElementById('tax').textContent = rupees(gst);
+    document.getElementById('grand').textContent = rupees(grandTotal);
+    const profitBox = document.getElementById('profit');
+    profitBox.textContent = (profit < 0 ? '-₹' : '₹') + Math.abs(profit).toFixed(2);
+    profitBox.className = profit < 0 ? 'bad' : 'good';
+
+    const rates = Object.keys(slabs).map(Number).sort(function (a, b) { return a - b; });
+    if (rates.length) {
+      document.getElementById('gst-breakup').innerHTML = rates.map(function (rate) {
+        const slab = slabs[rate];
+        return '<tr><td><b>' + rate + '%</b></td><td>' + rupees(slab.taxable) +
+          '</td><td>' + rupees(slab.gst / 2) + '</td><td>' + rupees(slab.gst / 2) + '</td></tr>';
+      }).join('');
+    } else {
+      document.getElementById('gst-breakup').innerHTML =
+        '<tr><td colspan="4">Add items to see the GST breakup.</td></tr>';
+    }
+
+    document.getElementById('cart-empty').style.display = cart.length ? 'none' : 'block';
+    itemsInput.value = JSON.stringify(cart);
+    updatePayment();
+  }
+
+  productSelect.addEventListener('change', function () {
+    const option = this.selectedOptions[0];
+    if (option && option.value) {
+      rateInput.value = option.dataset.price;
+    }
+  });
+
+  document.getElementById('add-item').addEventListener('click', addItem);
+  paymentMode.addEventListener('change', function () { paidEdited = false; updatePayment(); });
+  amountPaid.addEventListener('input', function () { paidEdited = true; updatePayment(); });
+
+  cartBody.addEventListener('change', function (event) {
+    const index = event.target.dataset.index;
+    if (index === undefined) return;
+    const value = Number(event.target.value) || 0;
+    cart[index][event.target.dataset.field] = value;
+    render();
+  });
+
+  cartBody.addEventListener('click', function (event) {
+    const index = event.target.dataset.remove;
+    if (index === undefined) return;
+    cart.splice(Number(index), 1);
+    render();
+  });
+
+  document.getElementById('bill-form').addEventListener('submit', function (event) {
+    if (!cart.length) {
+      event.preventDefault();
+      alert('Bill me kam se kam ek item add karein.');
+    }
+  });
+
+  render();
+</script>
+{% endblock %}
