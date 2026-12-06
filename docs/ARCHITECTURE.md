@@ -1,35 +1,76 @@
-# How it works
+# Ye app kaise kaam karti hai
 
-Frontend only. No server. The Python files in `py/` run **inside the browser** (PyScript), the page is plain HTML + CSS.
+Pictures wala version: [architecture.html](https://kartiklangwan.github.io/krishna/architecture.html)
+Poora code VS Code me browser par: https://github.dev/KartikLangwan/krishna
 
+## Bas itna samajh lo
+- Koi server ya database nahi hai.
+- Python code **browser ke andar** chalta hai ([PyScript](https://pyscript.net) ki wajah se).
+- Data browser me save hota hai. Chaho to GitHub repo me bhi.
+
+## Folder
 ```
-index.html          page shell (header, #app box) + loads PyScript
-pyscript.toml       list of Python files the browser downloads
-css/style.css       all styling
+index.html        page + menu
+pyscript.toml     Python files ki list
+css/style.css     design
 py/
-  main.py           start-up, URL -> page, sends clicks/typing to the right function
-  config.py         GST slabs, payment modes, GST hints, sample products
-  calc.py           all money maths (taxable, GST, total, profit, due)
-  util.py           small helpers (money format, HTML escape, tables)
-  store.py          the data: save in browser + sync to GitHub "data" branch
-  dom.py            the ONLY file that touches the browser (elements, alerts, download, fetch)
-  pages/            one file per screen: dashboard, bills, billing, invoice, inventory, reports, settings, guide
-tests/              python tests/test_register.py  (runs without a browser)
-docs/               this file
+  main.py         start, page chunna, click sambhalna
+  config.py       GST slabs, payment modes, sample products
+  calc.py         saari maths
+  util.py         chhote helpers (paisa format, table)
+  store.py        data save + GitHub sync
+  dom.py          browser se baat karne wali akeli file
+  pages/          dashboard, bills, billing, invoice, inventory, reports, settings, guide
+tests/            test
+docs/             ye file
 ```
 
-## Flow
-1. URL hash (`#/bills?due=1`) -> `main.route()` picks `pages/bills.py`.
-2. `render(query, arg)` returns an HTML string -> shown in `<div id="app">`.
-3. A click / submit / typing is caught once in `main.dispatch()` and runs the page's `ACTIONS["click:add-item"]` style function.
-4. Functions change `store.db`, call `store.save()`, then show the page again.
+## Ek click par kya hota hai
+1. URL badalta hai (jaise `#/bills`) → [main.py](../py/main.py) sahi page chunta hai
+2. Us page ka `render()` HTML bana ke deta hai → screen par dikhta hai
+3. Button dabane par `main.dispatch()` page ke `ACTIONS` me function dhoondta hai
+4. Function data badalta hai → `store.save()` → page dobara dikhta hai
+
+Example: "Add item" button ka `id="add-item"` hai, aur [billing.py](../py/pages/billing.py) me `"click:add-item": add_item` likha hai. Bas itna hi jodna hota hai.
 
 ## Data
-One dict `store.db`: `settings`, `products`, `bills` (each with its `items`), `purchases`.
-Saved in `localStorage`; with a GitHub token it is also committed to `db.json` on the `data` branch.
+Ek dictionary `store.db`:
+- `settings` - dukaan ka naam, GSTIN
+- `products` - naam, unit, cost, sell price, GST, stock
+- `bills` - bill ki details + uske `items`
+- `purchases` - stock aane ki entries
 
-## Formulas
-Taxable = qty x rate - discount · GST = taxable x rate / 100 (CGST = SGST = half) · Total = taxable + GST · Profit = taxable - cost x qty
+Save kahan hota hai: browser ka localStorage. Token ho to repo ki `data` branch me `db.json` me bhi ([store.py](../py/store.py)).
 
-## Add a new page
-Create `py/pages/name.py` with `render(q, arg)` and `ACTIONS = {}`, add it to `PAGES` in `main.py`, to `pyscript.toml`, and a link in `index.html`.
+## Formulas ([calc.py](../py/calc.py))
+```
+Taxable = Qty x Rate - Discount
+GST     = Taxable x GST% / 100      (CGST = SGST = GST / 2)
+Total   = Taxable + GST
+Profit  = Taxable - Cost x Qty
+Due     = Total - Paid
+```
+GST slabs (22 Sep 2025 ke baad): 0%, 5%, 18%, 40%.
+
+## Files ka kaam
+| File | Kaam |
+|---|---|
+| [py/pages/dashboard.py](../py/pages/dashboard.py) | Aaj/mahine ki sales, recent bills, low stock, udhaar |
+| [py/pages/billing.py](../py/pages/billing.py) | Naya bill: cart, GST breakup, payment |
+| [py/pages/invoice.py](../py/pages/invoice.py) | Print wala bill, udhaar lena, bill delete |
+| [py/pages/bills.py](../py/pages/bills.py) | Sab bills, search, "Due only" |
+| [py/pages/inventory.py](../py/pages/inventory.py) | Products aur stock |
+| [py/pages/reports.py](../py/pages/reports.py) | Monthly report, CSV |
+| [py/pages/settings.py](../py/pages/settings.py) | Dukaan ki details, sync, backup |
+| [py/pages/guide.py](../py/pages/guide.py) | Use kaise karein |
+
+## Naya page jodna ho to
+1. `py/pages/naam.py` banao - `render(q, arg)` jo HTML string de, aur `ACTIONS = {}`
+2. [main.py](../py/main.py) ke `PAGES` me add karo
+3. [pyscript.toml](../pyscript.toml) me file ka naam likho
+4. [index.html](../index.html) me menu link `#/naam` daalo
+
+## Limits
+- Sirf same-state sale (CGST + SGST). IGST nahi hai.
+- Bill edit nahi hota - galat ho to delete karke dobara banao.
+- Ek browser = ek dukaan. Dusre device par data ke liye GitHub sync use karo.

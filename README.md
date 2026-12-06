@@ -1,25 +1,47 @@
-# GST Store Register
+# GST Store Register 🧾
 
-Small billing, stock and GST register for one store. Runs fully in the browser (Python via PyScript + HTML + CSS), no server.
+Ye ek chhoti si dukaan ke liye billing, stock aur GST register hai. College project ke liye banaya hai.
+Server nahi chahiye, sab kuch browser me chalta hai (Python + HTML + CSS).
 
-**Live:** https://kartiklangwan.github.io/krishna/
+🔗 **Live app:** https://kartiklangwan.github.io/krishna/
+🔗 **Kaise bana hai (pictures ke saath):** https://kartiklangwan.github.io/krishna/architecture.html
 
-## Features
-- Billing with auto GST (CGST/SGST), discount, profit, Cash / UPI / Card / Credit, change and balance due
-- Udhaar tracking: receive payment later, due list on dashboard and Bills page
-- Inventory: products, stock-in, low-stock alert, GST auto-hint by name/HSN (slabs 0/5/18/40%)
-- Printable tax invoice, monthly reports, CSV export, JSON backup/restore
-- Data saved in the browser, optionally synced to this repo's `data` branch (Settings -> GitHub sync)
-- In-app Guide page
+## Kya-kya kar sakte ho
+- **Bill banao** - GST (CGST/SGST), discount aur profit apne aap nikalta hai
+- **Payment** - Cash, UPI, Card ya Credit (udhaar). Cash me change/balance dikhta hai
+- **Udhaar** - baad me paise lo, dashboard par pending udhaar dikhta hai
+- **Inventory** - products, stock, low stock alert. Naam likhte hi GST rate suggest hota hai (0/5/18/40%)
+- **Invoice print karo**, **monthly report** dekho, **CSV** download karo
+- **Backup** - JSON file me save/restore
+- **GitHub sync** (optional) - data repo ki `data` branch me save hota hai
 
-## Run locally
+## Chalane ka tarika
+Online: upar wala live link kholo (pehli baar 10-20 second lagte hain, Python download hota hai).
+
+Apne computer par:
 ```
 python -m http.server 8000
 ```
-then open http://localhost:8000 (needs internet once to load PyScript).
+phir browser me http://localhost:8000 kholo (pehli baar internet chahiye).
 
-## Files
-Visual explanation with code links: [architecture.html](https://kartiklangwan.github.io/krishna/architecture.html). Text version: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Tests: `python tests/test_register.py`.
+## Folder kaisa hai
+| File / folder | Kya hai |
+|---|---|
+| [index.html](https://github.com/KartikLangwan/krishna/blob/main/index.html) | Page ka dhancha aur menu |
+| [pyscript.toml](https://github.com/KartikLangwan/krishna/blob/main/pyscript.toml) | Browser ko batata hai kaun si Python files laani hain |
+| [css/style.css](https://github.com/KartikLangwan/krishna/blob/main/css/style.css) | Saara design |
+| [py/main.py](https://github.com/KartikLangwan/krishna/blob/main/py/main.py) | Start aur page badalna |
+| [py/calc.py](https://github.com/KartikLangwan/krishna/blob/main/py/calc.py) | GST aur profit ki maths |
+| [py/store.py](https://github.com/KartikLangwan/krishna/blob/main/py/store.py) | Data save karna + GitHub sync |
+| [py/pages/](https://github.com/KartikLangwan/krishna/blob/main/py/pages) | Har screen ki alag file |
+| [tests/test_register.py](https://github.com/KartikLangwan/krishna/blob/main/tests/test_register.py) | Test (browser ke bina chalta hai) |
+| [docs/ARCHITECTURE.md](https://github.com/KartikLangwan/krishna/blob/main/docs/ARCHITECTURE.md) | Poori detail Hinglish me |
 
-## GitHub sync
-Settings -> GitHub sync -> paste a fine-grained token (this repo only, Contents: read & write). The repo is public, so synced data is public too.
+Test chalane ke liye: `python tests/test_register.py`
+
+## GitHub sync kaise lagayein
+1. GitHub → Settings → Developer settings → Fine-grained tokens → naya token
+2. Sirf ye repo chuno, permission **Contents: Read and write**
+3. App me Settings → GitHub sync me token paste karo
+
+⚠️ Repo public hai, isliye sync kiya hua data bhi sabko dikhega.
